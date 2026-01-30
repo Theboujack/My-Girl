@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Slider Gallery - Clean & Responsive</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Storm&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 1. SETUP UTAMA --- */
+        :root {
+            /* Ukuran Desktop */
+            --card-w: 300px;
+            --card-h: 420px;
+            --translate-dist: 240px; /* Jarak geser desktop */
+            --accent: #ff0055;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background: #111;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* Mencegah scrollbar */
+        }
+
+        /* Background Blur (Tetap dipertahankan) */
+        #bg-image {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(30px) brightness(0.5);
+            z-index: -1;
+            transition: background-image 0.5s ease-in-out;
+            transform: scale(1.1);
+        }
+
+        /* --- 2. CONTAINER --- */
+        .slider-container {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            height: 100%; /* Full height agar leluasa */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px; /* Efek 3D */
+        }
+
+        /* --- 3. KARTU (STYLE UTAMA) --- */
+        .card {
+  position: absolute;
+  /* TAMBAHKAN 2 BARIS INI: */
+  left: 50%;
+  top: 50%;
+  /* ----------------------- */
+  
+  width: var(--card-w);
+  height: var(--card-h);
+  background: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  transform-style: preserve-3d;
+  
+  /* Default state: hidden & centered */
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Tambahkan translate(-50%, -50%) agar titik tengahnya pas */
+  transform: translate(-50%, -50%) scale(0);
+}
+
+        .card img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        /* Teks di dalam kartu */
+        .card-content {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%;
+            padding: 20px;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            color: white;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.4s ease 0.2s;
+            box-sizing: border-box;
+        }
+
+        .card-content h2 {
+            font-size: 1.4rem; margin: 0;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .card-content p { font-size: 0.9rem; color: #ddd; margin-top: 5px; }
+
+        /* --- 4. LOGIC POSISI & ANIMASI --- */
+
+        /* 1. KARTU TENGAH (ACTIVE) */
+        .card.active {
+  /* Tambahkan translate(-50%, -50%) di depan */
+  transform: translate(-50%, -50%) translateX(0) scale(1);
+  opacity: 1;
+  z-index: 20;
+  pointer-events: auto;
+  box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+}
+        .card.active .card-content {
+            transform: translateY(0); opacity: 1;
+        }
+
+        /* 2. KARTU KIRI (PREV) */
+        .card.prev {
+  /* Tambahkan translate(-50%, -50%) di depan */
+  transform: translate(-50%, -50%) translateX(calc(var(--translate-dist) * -1)) scale(0.85) rotateY(15deg);
+  opacity: 0.6;
+  z-index: 10;
+  filter: brightness(0.6);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+        /* 3. KARTU KANAN (NEXT) */
+        .card.next {
+  /* Tambahkan translate(-50%, -50%) di depan */
+  transform: translate(-50%, -50%) translateX(var(--translate-dist)) scale(0.85) rotateY(-15deg);
+  opacity: 0.6;
+  z-index: 10;
+  filter: brightness(0.6);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+        /* --- 5. TOMBOL NAVIGASI --- */
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 100; /* Selalu di atas kartu */
+            display: flex; justify-content: center; align-items: center;
+            transition: 0.3s;
+        }
+        .nav-btn:hover {
+            background: var(--accent);
+            box-shadow: 0 0 20px var(--accent);
+            border-color: var(--accent);
+        }
+        #prev-btn { left: 40px; }
+        #next-btn { right: 40px; }
+
+        /* --- 6. RESPONSIVE MOBILE (BAGIAN RAPI-RAPI) --- */
+        @media (max-width: 768px) {
+            :root {
+                /* Perkecil ukuran kartu di HP */
+                --card-w: 240px;
+                --card-h: 350px;
+                /* Jarak geser diperkecil agar tidak keluar layar */
+                --translate-dist: 130px; 
+            }
+
+            /* Ubah posisi tombol agar tidak menutupi kartu */
+            .nav-btn {
+                top: auto;
+                bottom: 50px; /* Pindah ke bawah */
+                transform: none;
+            }
+            #prev-btn { left: 30%; }
+            #next-btn { right: 30%; }
+
+            /* Penyesuaian rotasi untuk HP agar lebih rapi */
+            .card.prev {
+                transform: translateX(-90px) scale(0.8) rotateY(10deg);
+                opacity: 0.5;
+            }
+            .card.next {
+                transform: translateX(90px) scale(0.8) rotateY(-10deg);
+                opacity: 0.5;
+            }
+        }
+        
+        @media (max-width: 768px) {
+    :root {
+        --card-w: 240px;
+        --card-h: 350px;
+        --translate-dist: 110px;
+    }
+
+    .nav-btn {
+        top: 78%;
+        bottom: 50px;
+        transform: none;
+    }
+
+    #prev-btn { left: 30%; }
+    #next-btn { right: 30%; }
+
+    /* ✅ FIX POSISI KARTU BELAKANG */
+    .card.prev {
+        transform: translate(-50%, -50%)
+                   translateX(-110px)
+                   scale(0.8)
+                   rotateY(10deg);
+        opacity: 0.5;
+    }
+
+    .card.next {
+        transform: translate(-50%, -50%)
+                   translateX(110px)
+                   scale(0.8)
+                   rotateY(-10deg);
+        opacity: 0.5;
+    }
+}
+
+/* ===== JUDUL GALLERY ===== */
+.gallery-title {
+    position: absolute;
+    top: 180px;
+    left: 50%;
+    transform: translate(-50%, 0);
+    font-family: "Rubik Storm", system-ui;
+    font-weight: 400;
+    font-style: normal;
+    pointer-events: none;
+
+    width: 100%;
+    text-align: center;
+    
+
+    font-size: 2.8rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    z-index: 50;
+
+    background: linear-gradient(
+        270deg,
+        #ff004c,
+        #ff8a00,
+        #faff00,
+        #00ff9d,
+        #00c3ff,
+        #8b00ff,
+        #ff004c
+    );
+    background-size: 600% 600%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    /* 🔥 GABUNG ANIMASI */
+    animation:
+        rainbowMove 6s ease infinite,
+        floatTitle 3s ease-in-out infinite;
+}
+@media (min-width: 1024px) {
+    .gallery-title {
+        top: 5%;          /* Naik ke atas */
+        font-size: 2.2rem; /* Kecilkan */
+        opacity: 0.9;
+    }
+}
+
+/* Animasi Rainbow */
+@keyframes rainbowMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Animasi Mengambang */
+@keyframes floatTitle {
+    0% {
+        transform: translate(-50%, 0) translateY(0);
+    }
+    50% {
+        transform: translate(-50%, 0) translateY(-12px);
+    }
+    100% {
+        transform: translate(-50%, 0) translateY(0);
+    }
+}
+
+#particles-js {
+    position: fixed;
+    inset: 0;
+    z-index: 1; /* di atas background, di bawah kartu */
+    pointer-events: none;
+}
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+<audio id="bg-music" loop>
+    <source src="confes.mp3" type="audio/mpeg">
+</audio>
+    <div id="bg-image"></div>
+<div class="gallery-title">My Girl</div>
+    <div class="slider-container">
+        <div id="slider-track"></div>
+
+        <button id="prev-btn" class="nav-btn"><i class="fas fa-chevron-left"></i></button>
+        <button id="next-btn" class="nav-btn"><i class="fas fa-chevron-right"></i></button>
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <script>
+    const music = document.getElementById("bg-music");
+
+function startMusic() {
+    if (!music) return;
+    
+    music.volume = 0.4;
+    music.play()
+        .then(() => console.log("Music playing"))
+        .catch(err => console.log("Autoplay blocked:", err));
+    
+    document.removeEventListener("click", startMusic);
+    document.removeEventListener("touchstart", startMusic);
+}
+
+// tunggu interaksi pertama user
+document.addEventListener("click", startMusic);
+document.addEventListener("touchstart", startMusic);
+        // --- DATA FOTO ---
+        const photos = [
+            { id: 1, title: "Dia Cantik", desc: "Seperti senjaa🤍", src:"foto1.jpg" },
+            { id: 2, title: "Dia Gemes", desc: "", src: "foto2.jpg" },
+            { id: 3, title: "Dia Suka Mara", desc: "Seperti 🐱", src: "foto3.jpg" },
+            { id: 4, title: "Dia Lucuu", desc: "😍😍😍", src: "foto4.jpg" },
+            { id: 5, title: "Dia maniss", desc: "gula aja kalah", src: "foto5.jpg" },
+            { id: 6, title: "Dia Bidadari", desc: "Yang ada di bumi", src: "foto6.jpg" },
+            { id: 7, title: "Dia Sempurna", desc: "", src: "foto7.jpg" },
+            { id: 8, title: "Dia Baik", desc: "", src: "foto8.jpg" },
+            { id: 9, title: "Aku sayangg dia", desc: "", src: "foto9.jpg" },
+        ];
+
+        let currentIndex = 2; // Mulai dari tengah
+
+        const track = document.getElementById('slider-track');
+        const bgImage = document.getElementById('bg-image');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+
+        // --- RENDER (JSX Style) ---
+        function renderCards() {
+            track.innerHTML = photos.map((photo, index) => `
+                <div class="card" id="card-${index}" onclick="jumpTo(${index})">
+                    <img src="${photo.src}" alt="${photo.title}">
+                    <div class="card-content">
+                        <h2>${photo.title}</h2>
+                        <p>${photo.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            updateSlider();
+        }
+
+        // --- UPDATE POSISI & ANIMASI ---
+        function updateSlider() {
+            const cards = document.querySelectorAll('.card');
+
+            cards.forEach((card, index) => {
+                // Reset class
+                card.className = 'card';
+                
+                // Logic Posisi
+                if (index === currentIndex) {
+                    card.classList.add('active');
+                } else if (index === getPrevIndex()) {
+                    card.classList.add('prev');
+                } else if (index === getNextIndex()) {
+                    card.classList.add('next');
+                }
+                // Jika bukan active/prev/next, biarkan default (opacity 0)
+            });
+
+            // Update Background
+            bgImage.style.backgroundImage = `url(${photos[currentIndex].src})`;
+        }
+
+        // Helper Circular Index
+        function getPrevIndex() {
+            return currentIndex === 0 ? photos.length - 1 : currentIndex - 1;
+        }
+        function getNextIndex() {
+            return currentIndex === photos.length - 1 ? 0 : currentIndex + 1;
+        }
+
+        // --- CONTROLLER ---
+        function slideNext() {
+            currentIndex = getNextIndex();
+            updateSlider();
+        }
+
+        function slidePrev() {
+            currentIndex = getPrevIndex();
+            updateSlider();
+        }
+
+        function jumpTo(index) {
+            if (index !== currentIndex) {
+                currentIndex = index;
+                updateSlider();
+            }
+        }
+
+        // --- EVENTS ---
+        nextBtn.addEventListener('click', slideNext);
+        prevBtn.addEventListener('click', slidePrev);
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "ArrowRight") slideNext();
+            if (e.key === "ArrowLeft") slidePrev();
+        });
+
+        // Init
+        renderCards();
+particlesJS("particles-js", {
+    particles: {
+        number: {
+            value: 60,
+            density: { enable: true, value_area: 800 }
+        },
+        color: { value: "#ffffff" },
+        shape: { type: "circle" },
+        opacity: {
+            value: 0.35,
+            random: true
+        },
+        size: {
+            value: 3,
+            random: true
+        },
+        move: {
+            enable: true,
+            speed: 0.6,
+            direction: "none",
+            out_mode: "out"
+        }
+    },
+    interactivity: {
+        events: {
+            onhover: { enable: false },
+            onclick: { enable: false }
+        }
+    },
+    retina_detect: true
+});
+    </script>
+</body>
+</html>
